@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pasteUforward</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-group">
+        <h1>paste<span class="brand-u">U</span>forward</h1>
+        <span class="badge">Monaco</span>
+      </div>
+    </header>
+
+    <textarea
+      id="codeInput"
+      placeholder="Paste your code here (Ctrl+V)..."
+      autofocus
+      spellcheck="false"
+    ></textarea>
+
+    <div class="controls">
+      <div class="mode-group" role="radiogroup" aria-label="Injection mode">
+        <label class="mode-option">
+          <input type="radio" name="mode" value="replace" checked />
+          <span>Replace all</span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="insert" />
+          <span>At cursor</span>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="clearBtn" type="button" class="btn btn-secondary">Clear</button>
+        <button id="injectBtn" type="button" class="btn btn-primary">
+          Inject <kbd>Ctrl+↵</kbd>
+        </button>
+      </div>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
