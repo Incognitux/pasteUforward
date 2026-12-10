@@ -1,13 +1,15 @@
 # pasteUforward
 
-A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that injects pasted code directly into sites using Monaco Editor (such as TakeUForward) via `monaco.editor.getEditors()[0].executeEdits(...)`.
+A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that injects pasted code—or scans the active problem, solves it via an LLM API (Cerebras, Groq, Google Gemini, OpenRouter, or OpenAI), injects the code into Monaco Editor, and auto-submits.
 
 ## Features
 
-- Works on both Chrome and Firefox (MV3 with `activeTab` + `scripting` in `MAIN` world)
-- **Replace all** (replaces the full editor model) or **At cursor** (inserts at current selection/cursor)
-- Preserves Monaco undo history (`pushUndoStop`)
-- `Ctrl+Enter` (or `Cmd+Enter` on macOS) shortcut to inject immediately
+- **Scan & Solve (LLM API + Auto-submit):** Reads the problem statement, Monaco language, and exact starter code signature from the page, generates a matching solution using your API key, injects it into Monaco, and clicks **Submit**.
+- **Auto All (Full Automation):** Runs a background loop that solves the current problem, submits, waits for the judge, clicks **Next**, and continues until the last problem (or until you click **Stop**).
+- **Provider Presets:** Built-in support for **Cerebras**, **Groq**, **Google Gemini**, **OpenRouter**, and **OpenAI** (stored locally via `storage.local`).
+- **Manual Paste & Inject:** Paste code (`Ctrl+V`) and inject with **Replace all** or **At cursor** (`Ctrl+Enter` / `Cmd+Enter`).
+- Preserves Monaco undo history (`pushUndoStop`).
+- Works on both **Chrome** and **Firefox 128+**.
 
 ## Installation
 
@@ -25,6 +27,12 @@ A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that 
 
 ## Usage
 
-1. Open the problem page with the Monaco editor.
+### Auto-Solve
+1. Open a problem page with the Monaco editor.
 2. Click the **pasteUforward** icon in the toolbar.
-3. Paste your code (`Ctrl+V`), choose **Replace all** or **At cursor**, and click **Inject** (or press `Ctrl+Enter`).
+3. Click **API Key**, select your provider (e.g. **Cerebras** or **Groq**), and paste your key (saved locally).
+4. Click **Scan & Solve** (uncheck **Auto-submit** if you want to review the code before submitting).
+
+### Manual Paste
+1. Paste your code (`Ctrl+V`) into the text box.
+2. Choose **Replace all** or **At cursor**, and click **Inject** (or press `Ctrl+Enter`).

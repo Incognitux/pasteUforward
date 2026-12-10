@@ -5,7 +5,20 @@
   "description": "Paste and inject text directly into Monaco Editor on TakeUForward and similar sites.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "scripting",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"],
+    "type": "module"
+  },
+  "host_permissions": [
+    "https://api.cerebras.ai/*",
+    "https://api.groq.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://openrouter.ai/*",
+    "https://api.openai.com/*"
   ],
   "action": {
     "default_popup": "popup.html",
