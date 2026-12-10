@@ -134,7 +134,10 @@ export async function solveWithLLM({
     "Do NOT wrap the output in markdown code fences (```), and do NOT include any explanations.",
     "If the provided starter code matches the Problem Title, preserve its exact class name, method name, parameters, and return type. If the starter code is for a different problem, ignore it.",
     "Only include headers/imports if the starter code includes them or they are strictly required without redefining existing platform types.",
-    "IMPORTANT: Do NOT redefine platform-provided types such as TreeNode, ListNode, Node, TreeLinkNode, RandomListNode, UndirectedGraphNode, Interval, Point, NestedInteger, Employee, MountainArray, or any struct/class already defined in the starter code. Only implement the required solution class/function.",
+    "IMPORTANT: Do NOT redefine platform-provided types such as TreeNode, ListNode, Node, TreeLinkNode, RandomListNode, UndirectedGraphNode, Interval, Point, NestedInteger, Employee, MountainArray, or any struct/class already defined in the starter code.",
+    "IMPORTANT: Do NOT include main(), driver code, I/O handling, or any test harness. Only implement the required Solution class/function.",
+    "IMPORTANT: If the starter code provides a Solution class with method signature, implement ONLY that method inside the class. Do not redeclare the class.",
+    "IMPORTANT: Helper functions (like height, depth, etc.) must be declared inside the Solution class as private/static methods, not as free functions.",
   ].join(" ");
 
   const userParts = [];
