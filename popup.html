@@ -38,7 +38,11 @@
         </label>
         <label class="field">
           <span>API Key</span>
-          <input id="apiKeyInput" type="password" placeholder="Paste API key..." spellcheck="false" />
+          <div class="key-input-wrap">
+            <input id="apiKeyInput" type="password" placeholder="Paste API key..." spellcheck="false" />
+            <button id="pasteKeyBtn" type="button" class="btn-mini" title="Paste from clipboard">Paste</button>
+            <button id="toggleKeyBtn" type="button" class="btn-mini" title="Show/Hide key">Show</button>
+          </div>
         </label>
       </div>
     </section>

@@ -156,6 +156,33 @@ h1 {
   border-color: var(--accent);
 }
 
+.key-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.key-input-wrap input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-mini {
+  flex-shrink: 0;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 5px 6px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.btn-mini:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
 .model-input-wrap {
   display: flex;
   align-items: center;
