@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>pasteUforward</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="title-group">
+        <h1>paste<span class="brand-u">U</span>forward</h1>
+        <span class="badge">Monaco</span>
+      </div>
+      <div class="header-right">
+        <label class="auto-submit-toggle" title="Automatically click Submit after pasting">
+          <input id="autoSubmitToggle" type="checkbox" checked />
+          <span>Auto-submit</span>
+        </label>
+        <button id="settingsBtn" type="button" class="btn btn-icon" title="LLM API Settings">
+          API Key
+        </button>
+      </div>
+    </header>
+
+    <section id="settingsPanel" class="settings-panel" hidden>
+      <div class="settings-row">
+        <label class="field">
+          <span>Provider</span>
+          <select id="providerSelect">
+            <option value="cerebras">Cerebras (Free / Fast)</option>
+            <option value="groq">Groq (Free / Fast)</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="openrouter">OpenRouter (Auto Free)</option>
+            <option value="openai">OpenAI</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>API Key</span>
+          <input id="apiKeyInput" type="password" placeholder="Paste API key..." spellcheck="false" />
+        </label>
+      </div>
+    </section>
+
+    <div class="auto-solve-bar">
+      <div class="detected-info">
+        <input
+          id="titleInput"
+          type="text"
+          class="detected-title-input"
+          placeholder="Problem title (auto-detected)..."
+          spellcheck="false"
+        />
+        <span id="detectedLang" class="lang-pill" hidden></span>
+      </div>
+      <div class="solve-actions">
+        <button id="autoSolveBtn" type="button" class="btn btn-primary">
+          Scan &amp; Solve
+        </button>
+        <button id="autoLoopBtn" type="button" class="btn btn-secondary" title="Solve, submit, and advance through all problems automatically">
+          Auto All
+        </button>
+      </div>
+    </div>
+
+    <textarea
+      id="codeInput"
+      placeholder="Paste your code here (Ctrl+V) or use Scan & Solve above..."
+      autofocus
+      spellcheck="false"
+    ></textarea>
+
+    <div class="controls">
+      <div class="mode-group" role="radiogroup" aria-label="Injection mode">
+        <label class="mode-option">
+          <input type="radio" name="mode" value="replace" checked />
+          <span>Replace all</span>
+        </label>
+        <label class="mode-option">
+          <input type="radio" name="mode" value="insert" />
+          <span>At cursor</span>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="clearBtn" type="button" class="btn btn-secondary">Clear</button>
+        <button id="injectBtn" type="button" class="btn btn-primary">
+          Inject <kbd>Ctrl+↵</kbd>
+        </button>
+      </div>
+    </div>
+
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

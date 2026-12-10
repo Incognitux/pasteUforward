@@ -17,13 +17,13 @@ A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that 
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top right)
-3. Click **Load unpacked** and select this folder (`pasteYouForward`)
+3. Click **Load unpacked** and select `dist/chrome` (or the repo root folder)
 
 ### Firefox (128+)
 
 1. Open `about:debugging#/runtime/this-firefox`
 2. Click **Load Temporary Add-on...**
-3. Select `manifest.json` in this folder
+3. Select `dist/firefox/manifest.json`
 
 ## Usage
 

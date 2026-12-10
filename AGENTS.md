@@ -25,9 +25,9 @@ Instructions and architecture notes for agents working on **pasteUforward**.
 
 ## Rules & Conventions
 
-1. **Bump Version on Every Update:** Always increment `"version"` in `manifest.json` (semver) whenever making changes.
+1. **Bump Version on Every Update:** Always increment `"version"` in `manifest.json` (semver) whenever making changes, then run `./build.sh` so `dist/chrome/` and `dist/firefox/` stay in sync.
 2. **Chrome vs. Firefox MV3 Quirks:**
-   - **Background script:** Chrome MV3 rejects `background.scripts` in `manifest.json`; keep `"service_worker": "background.js", "type": "module"`.
+   - **Background script:** Chrome MV3 rejects `background.scripts` and requires `"service_worker": "background.js"`, whereas Firefox MV3 rejects `service_worker` (disabled by default) and requires `"scripts": ["background.js"]`. Keep root `manifest.json` Chrome-compatible and use `./build.sh` to generate `dist/chrome/` and `dist/firefox/`.
    - **Permissions:** Firefox MV3 does not auto-grant `host_permissions` and throws `permissions.request may only be called from a user input handler` after any `await`. Always call `api.permissions.request(...)` synchronously at the start of click handlers before any `await`.
    - **Cross-browser API:** Use `const api = globalThis.browser ?? globalThis.chrome;`.
 3. **UI Theme:** Keep cohesive with takeUforward's dark theme (`#111214` background, `#18191d` surface, `#272930` border, `#2f7cf6` blue accent) and tight corner radii (`2px`–`3px`).
