@@ -15,8 +15,6 @@ const settingsBtn = document.getElementById("settingsBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const providerSelect = document.getElementById("providerSelect");
 const apiKeyInput = document.getElementById("apiKeyInput");
-const pasteKeyBtn = document.getElementById("pasteKeyBtn");
-const toggleKeyBtn = document.getElementById("toggleKeyBtn");
 const statusEl = document.getElementById("status");
 
 const SETTINGS_KEY = "puf_llm_settings";
@@ -339,28 +337,6 @@ settingsBtn.addEventListener("click", () => toggleSettings());
 providerSelect.addEventListener("change", saveSettings);
 apiKeyInput.addEventListener("input", saveSettings);
 autoSubmitToggle.addEventListener("change", saveSettings);
-
-pasteKeyBtn.addEventListener("click", async () => {
-  try {
-    const text = (await navigator.clipboard.readText()).trim();
-    if (!text) {
-      setStatus("Clipboard is empty.", "error");
-      return;
-    }
-    apiKeyInput.value = text;
-    await saveSettings();
-    setStatus("API key pasted & saved.", "success");
-  } catch {
-    apiKeyInput.focus();
-    setStatus("Click inside the API Key box and press Ctrl+V.", "error");
-  }
-});
-
-toggleKeyBtn.addEventListener("click", () => {
-  const showing = apiKeyInput.type === "text";
-  apiKeyInput.type = showing ? "password" : "text";
-  toggleKeyBtn.textContent = showing ? "Show" : "Hide";
-});
 
 injectBtn.addEventListener("click", handleInject);
 autoSolveBtn.addEventListener("click", handleAutoSolve);
