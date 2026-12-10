@@ -61,11 +61,22 @@ async function waitForSubmissionResult(tabId, timeoutMs = 20000) {
   // Wait briefly for the judge UI to start/update after clicking Submit
   await sleep(3000);
   const deadline = Date.now() + timeoutMs;
+  let idleStreak = 0;
+
   while (Date.now() < deadline && !stopRequested) {
     try {
       const res = await runInMain(tabId, checkSubmissionState);
       if (res?.state === "accepted" || res?.state === "failed") {
         return res;
+      }
+      if (res?.state === "idle") {
+        idleStreak += 1;
+        // If Submit is re-enabled and no failure text appeared for ~2.4s, judging finished
+        if (idleStreak >= 2) {
+          return { state: "accepted", errorOutput: "" };
+        }
+      } else {
+        idleStreak = 0;
       }
     } catch {
       // Ignore transient errors

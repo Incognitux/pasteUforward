@@ -198,21 +198,29 @@ export function checkSubmissionState() {
     clone?.querySelectorAll(".monaco-editor, script, style").forEach((n) => n.remove());
     const bodyText = (clone?.innerText || document.body?.innerText || "").trim();
 
-    if (/\b(accepted|all test cases passed|correct answer|submitted successfully|congratulations)\b/i.test(bodyText)) {
+    if (
+      /\b(accepted|all test\s*cases passed|correct answer|submitted successfully|congratulations|success)\b/i.test(
+        bodyText
+      )
+    ) {
       return { state: "accepted", errorOutput: "" };
     }
 
-    // Match TUF+ "Passed N/N" (e.g. "Passed 386/386") where N > 0
-    const passedMatch = bodyText.match(/\bpassed\s+(\d+)\s*\/\s*(\d+)\b/i);
-    if (passedMatch && Number(passedMatch[2]) > 0 && passedMatch[1] === passedMatch[2]) {
-      return { state: "accepted", errorOutput: "" };
+    // Match "Passed N/N" or standalone "N/N" (e.g. "386/386") where N > 0
+    const passedMatch = bodyText.match(/\b(?:passed\s+)?(\d+)\s*\/\s*(\d+)\b/i);
+    if (passedMatch && Number(passedMatch[2]) > 0) {
+      if (passedMatch[1] === passedMatch[2]) {
+        return { state: "accepted", errorOutput: "" };
+      }
+      const idx = bodyText.search(/\bpassed\b/i);
+      const errorOutput = idx >= 0 ? bodyText.slice(idx, idx + 1500).trim() : passedMatch[0];
+      return { state: "failed", detail: `Passed ${passedMatch[1]}/${passedMatch[2]}`, errorOutput };
     }
 
     const failMatch = bodyText.match(
       /\b(wrong answer|compilation error|runtime error|time limit exceeded|memory limit exceeded)\b/i
     );
     if (failMatch) {
-      // Extract text starting from the verdict keyword (contains compiler errors / test diff)
       const idx = bodyText.search(
         /\b(wrong answer|compilation error|runtime error|time limit exceeded|memory limit exceeded)\b/i
       );
@@ -220,9 +228,17 @@ export function checkSubmissionState() {
       return { state: "failed", detail: failMatch[1], errorOutput };
     }
 
-    if (/\b(submitting|judging|running)\b/i.test(bodyText)) {
+    // Check if Submit button is currently disabled/loading
+    const submitBtn = Array.from(document.querySelectorAll('button, [role="button"]')).find((btn) =>
+      /^submit(\s+code)?$/i.test((btn.textContent || "").trim())
+    );
+    if (
+      (submitBtn && submitBtn.disabled) ||
+      /\b(submitting|judging|running)\b/i.test(bodyText)
+    ) {
       return { state: "pending", errorOutput: "" };
     }
+
     return { state: "idle", errorOutput: "" };
   } catch {
     return { state: "idle", errorOutput: "" };
