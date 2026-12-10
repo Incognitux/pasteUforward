@@ -17,6 +17,12 @@ export const PROVIDERS = {
     modelsEndpoint: "https://generativelanguage.googleapis.com/v1beta/openai/models",
     defaultModel: "gemini-2.5-flash",
   },
+  nvidia: {
+    label: "NVIDIA NIM",
+    endpoint: "https://integrate.api.nvidia.com/v1/chat/completions",
+    modelsEndpoint: "https://integrate.api.nvidia.com/v1/models",
+    defaultModel: "nvidia/nemotron-3-ultra",
+  },
   openrouter: {
     label: "OpenRouter",
     endpoint: "https://openrouter.ai/api/v1/chat/completions",
@@ -128,6 +134,7 @@ export async function solveWithLLM({
     "Do NOT wrap the output in markdown code fences (```), and do NOT include any explanations.",
     "If the provided starter code matches the Problem Title, preserve its exact class name, method name, parameters, and return type. If the starter code is for a different problem, ignore it.",
     "Only include headers/imports if the starter code includes them or they are strictly required without redefining existing platform types.",
+    "IMPORTANT: Do NOT redefine platform-provided types such as TreeNode, ListNode, Node, TreeLinkNode, RandomListNode, UndirectedGraphNode, Interval, Point, NestedInteger, Employee, MountainArray, or any struct/class already defined in the starter code. Only implement the required solution class/function.",
   ].join(" ");
 
   const userParts = [];

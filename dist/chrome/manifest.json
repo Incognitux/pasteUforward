@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "pasteUforward",
-  "version": "1.1.6",
+  "version": "1.1.8",
   "description": "Paste and inject text directly into Monaco Editor on TakeUForward and similar sites.",
   "permissions": [
     "activeTab",
@@ -16,6 +16,7 @@
     "https://api.cerebras.ai/*",
     "https://api.groq.com/*",
     "https://generativelanguage.googleapis.com/*",
+    "https://integrate.api.nvidia.com/*",
     "https://openrouter.ai/*",
     "https://api.openai.com/*"
   ],
