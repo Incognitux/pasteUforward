@@ -1,4 +1,4 @@
-import { PROVIDERS, solveWithLLM } from "./solver.js";
+import { PROVIDERS, solveWithLLM, fetchAvailableModels } from "./solver.js";
 import { scanPageContext, injectIntoMonaco, clickSubmitButton } from "./pageScripts.js";
 
 const api = globalThis.browser ?? globalThis.chrome;
@@ -14,6 +14,7 @@ const detectedLangEl = document.getElementById("detectedLang");
 const settingsBtn = document.getElementById("settingsBtn");
 const settingsPanel = document.getElementById("settingsPanel");
 const providerSelect = document.getElementById("providerSelect");
+const modelSelect = document.getElementById("modelSelect");
 const apiKeyInput = document.getElementById("apiKeyInput");
 const statusEl = document.getElementById("status");
 
@@ -21,6 +22,8 @@ const SETTINGS_KEY = "puf_llm_settings";
 const LOOP_STATE_KEY = "puf_loop_state";
 
 let loopRunning = false;
+let availableModels = [];
+let modelFetchController = null;
 
 function setStatus(message, type = "") {
   statusEl.textContent = message;
@@ -67,11 +70,75 @@ function toggleSettings(forceOpen) {
   }
 }
 
+async function fetchAndPopulateModels() {
+  const provider = providerSelect.value;
+  const apiKey = apiKeyInput.value.trim();
+
+  if (modelFetchController) {
+    modelFetchController.abort();
+  }
+  modelFetchController = new AbortController();
+
+  modelSelect.innerHTML = '<option value="">Loading models...</option>';
+  modelSelect.disabled = true;
+
+  try {
+    const result = await fetchAvailableModels(provider, apiKey);
+    if (modelFetchController.signal.aborted) return;
+
+    availableModels = result.ok ? result.models : [];
+
+    modelSelect.innerHTML = '<option value="">Auto (try best available)</option>';
+    if (availableModels.length > 0) {
+      for (const model of availableModels) {
+        const opt = document.createElement("option");
+        opt.value = model;
+        opt.textContent = model;
+        modelSelect.appendChild(opt);
+      }
+    } else {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = result.error || "No models available";
+      opt.disabled = true;
+      modelSelect.appendChild(opt);
+    }
+  } catch (err) {
+    if (modelFetchController.signal.aborted) return;
+    modelSelect.innerHTML = '<option value="">Auto (try best available)</option>';
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "Failed to load models";
+    opt.disabled = true;
+    modelSelect.appendChild(opt);
+  } finally {
+    if (!modelFetchController.signal.aborted) {
+      modelSelect.disabled = false;
+    }
+  }
+}
+
+function restoreModelSelection(savedModel) {
+  if (!savedModel) return;
+  const exists = Array.from(modelSelect.options).some(opt => opt.value === savedModel);
+  if (exists) {
+    modelSelect.value = savedModel;
+  } else if (savedModel && availableModels.length > 0) {
+    const opt = document.createElement("option");
+    opt.value = savedModel;
+    opt.textContent = `${savedModel} (unavailable)`;
+    opt.disabled = true;
+    modelSelect.insertBefore(opt, modelSelect.firstChild.nextSibling);
+    modelSelect.value = savedModel;
+  }
+}
+
 async function saveSettings() {
   try {
     await api.storage.local.set({
       [SETTINGS_KEY]: {
         provider: providerSelect.value,
+        model: modelSelect.value || "",
         apiKey: apiKeyInput.value.trim(),
         autoSubmit: autoSubmitToggle.checked,
       },
@@ -99,6 +166,12 @@ async function loadSettings() {
     }
   } catch {
     // Ignore storage errors
+  }
+
+  await fetchAndPopulateModels();
+
+  if (data?.[SETTINGS_KEY]?.model) {
+    restoreModelSelection(data[SETTINGS_KEY].model);
   }
 
   if (!apiKeyInput.value.trim()) {
@@ -229,9 +302,12 @@ async function handleAutoSolve() {
 
     setStatus(`Solving with ${providerLabel}...`);
 
+    const selectedModel = modelSelect.value || undefined;
+
     const solution = await solveWithLLM({
       provider,
       apiKey,
+      model: selectedModel,
       title: titleInput.value.trim() || scan.title,
       language: scan.language,
       starterCode: scan.starterCode,
@@ -288,6 +364,7 @@ async function handleAutoLoop() {
 
   const provider = providerSelect.value;
   const providerLabel = PROVIDERS[provider]?.label || provider;
+  const selectedModel = modelSelect.value || undefined;
   const permPromise = requestProviderPermission(provider);
 
   try {
@@ -305,7 +382,7 @@ async function handleAutoLoop() {
 
     await api.runtime.sendMessage({
       type: "START_AUTO_LOOP",
-      payload: { tabId: tab.id, provider, apiKey },
+      payload: { tabId: tab.id, provider, apiKey, model: selectedModel },
     });
   } catch (err) {
     setStatus(err?.message || "Failed to start auto-solve loop.", "error");
@@ -334,8 +411,15 @@ api.storage.onChanged.addListener((changes, areaName) => {
 });
 
 settingsBtn.addEventListener("click", () => toggleSettings());
-providerSelect.addEventListener("change", saveSettings);
-apiKeyInput.addEventListener("input", saveSettings);
+providerSelect.addEventListener("change", async () => {
+  await saveSettings();
+  await fetchAndPopulateModels();
+});
+modelSelect.addEventListener("change", saveSettings);
+apiKeyInput.addEventListener("input", async () => {
+  await saveSettings();
+  await fetchAndPopulateModels();
+});
 autoSubmitToggle.addEventListener("change", saveSettings);
 
 injectBtn.addEventListener("click", handleInject);

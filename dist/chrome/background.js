@@ -56,7 +56,7 @@ async function waitForNextProblem(tabId, prevTitle, prevUrl, timeoutMs = 15000) 
   return null;
 }
 
-async function runAutoLoop({ tabId, provider, apiKey }) {
+async function runAutoLoop({ tabId, provider, apiKey, model }) {
   if (isLoopRunning) return;
   isLoopRunning = true;
   stopRequested = false;
@@ -93,6 +93,7 @@ async function runAutoLoop({ tabId, provider, apiKey }) {
       const solution = await solveWithLLM({
         provider,
         apiKey,
+        model,
         title: scan.title,
         language: scan.language,
         starterCode: scan.starterCode,
