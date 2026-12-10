@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "pasteUforward",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "description": "Paste and inject text directly into Monaco Editor on TakeUForward and similar sites.",
   "permissions": [
     "activeTab",

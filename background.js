@@ -3,7 +3,6 @@ import {
   scanPageContext,
   injectIntoMonaco,
   clickSubmitButton,
-  checkSubmissionState,
   clickNextButton,
 } from "./pageScripts.js";
 
@@ -57,37 +56,6 @@ async function waitForNextProblem(tabId, prevTitle, prevUrl, timeoutMs = 15000) 
   return null;
 }
 
-async function waitForSubmissionResult(tabId, timeoutMs = 20000) {
-  // Wait briefly for the judge UI to start/update after clicking Submit
-  await sleep(3000);
-  const deadline = Date.now() + timeoutMs;
-  let idleStreak = 0;
-
-  while (Date.now() < deadline && !stopRequested) {
-    try {
-      const res = await runInMain(tabId, checkSubmissionState);
-      if (res?.state === "accepted" || res?.state === "failed") {
-        return res;
-      }
-      if (res?.state === "idle") {
-        idleStreak += 1;
-        // If Submit is re-enabled and no failure text appeared for ~2.4s, judging finished
-        if (idleStreak >= 2) {
-          return { state: "accepted", errorOutput: "" };
-        }
-      } else {
-        idleStreak = 0;
-      }
-    } catch {
-      // Ignore transient errors
-    }
-    await sleep(1200);
-  }
-  return { state: "timeout" };
-}
-
-const MAX_RETRIES = 2;
-
 async function runAutoLoop({ tabId, provider, apiKey }) {
   if (isLoopRunning) return;
   isLoopRunning = true;
@@ -115,92 +83,67 @@ async function runAutoLoop({ tabId, provider, apiKey }) {
       }
 
       const label = scan.title || "Current problem";
-      // Preserve the original boilerplate before overwriting Monaco with our first attempt
-      const initialBoilerplate = scan.starterCode;
-      let previousCode = "";
-      let judgeError = "";
-      let fatalError = "";
+      await setLoopState({
+        running: true,
+        solvedCount,
+        status: `Solving "${label}"...`,
+        error: "",
+      });
 
-      for (let attempt = 0; attempt <= MAX_RETRIES && !stopRequested; attempt++) {
-        const attemptLabel = attempt === 0 ? "" : ` (retry ${attempt}/${MAX_RETRIES})`;
-        await setLoopState({
-          running: true,
-          solvedCount,
-          status: `Solving "${label}"${attemptLabel}...`,
-          error: "",
-        });
+      const solution = await solveWithLLM({
+        provider,
+        apiKey,
+        title: scan.title,
+        language: scan.language,
+        starterCode: scan.starterCode,
+        problemText: scan.problemText,
+      });
 
-        const solution = await solveWithLLM({
-          provider,
-          apiKey,
-          title: scan.title,
-          language: scan.language,
-          starterCode: initialBoilerplate,
-          problemText: scan.problemText,
-          previousCode,
-          judgeError,
-        });
+      if (stopRequested) break;
 
-        if (stopRequested) break;
-
-        if (!solution.ok) {
-          fatalError = solution.error || "LLM failed to generate solution.";
-          break;
-        }
-
-        const injectRes = await runInMain(tabId, injectIntoMonaco, [solution.code, "replace"]);
-        if (!injectRes?.ok) {
-          fatalError = injectRes?.error || "Failed to inject solution.";
-          break;
-        }
-
-        const submitRes = await runInMain(tabId, clickSubmitButton);
-        if (!submitRes?.ok) {
-          fatalError = submitRes?.error || "Submit button not found.";
-          break;
-        }
-
-        await setLoopState({
-          running: true,
-          solvedCount,
-          status: `Submitted "${label}"${attemptLabel}. Waiting for judge...`,
-          error: "",
-        });
-
-        const verdict = await waitForSubmissionResult(tabId);
-        if (stopRequested) break;
-
-        if (verdict.state === "accepted" || verdict.state === "timeout") {
-          break;
-        }
-
-        if (verdict.state === "failed" && attempt < MAX_RETRIES) {
-          previousCode = solution.code;
-          judgeError = verdict.errorOutput || verdict.detail || "Submission failed.";
-          await sleep(1200);
-          continue;
-        }
-      }
-
-      if (fatalError) {
+      if (!solution.ok) {
         await setLoopState({
           running: false,
           solvedCount,
           status: "",
-          error: fatalError,
+          error: solution.error || "LLM failed to generate solution.",
         });
         break;
       }
 
-      if (stopRequested) break;
+      const injectRes = await runInMain(tabId, injectIntoMonaco, [solution.code, "replace"]);
+      if (!injectRes?.ok) {
+        await setLoopState({
+          running: false,
+          solvedCount,
+          status: "",
+          error: injectRes?.error || "Failed to inject solution.",
+        });
+        break;
+      }
+
+      const submitRes = await runInMain(tabId, clickSubmitButton);
+      if (!submitRes?.ok) {
+        await setLoopState({
+          running: false,
+          solvedCount,
+          status: "",
+          error: submitRes?.error || "Submit button not found.",
+        });
+        break;
+      }
 
       solvedCount += 1;
       await setLoopState({
         running: true,
         solvedCount,
-        status: `Moving to next problem after "${label}" (#${solvedCount})...`,
+        status: `Submitted "${label}" (#${solvedCount}). Moving to next...`,
         error: "",
       });
+
+      // Brief pause so the submission request fires before navigating
+      await sleep(2500);
+      if (stopRequested) break;
 
       const nextRes = await runInMain(tabId, clickNextButton);
       if (!nextRes?.ok) {
