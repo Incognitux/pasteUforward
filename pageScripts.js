@@ -194,22 +194,32 @@ export function clickSubmitButton() {
 
 export function checkSubmissionState() {
   try {
-    const bodyText = document.body?.innerText || "";
+    const clone = document.body?.cloneNode(true);
+    clone?.querySelectorAll(".monaco-editor, script, style").forEach((n) => n.remove());
+    const bodyText = (clone?.innerText || document.body?.innerText || "").trim();
+
     if (/\b(accepted|all test cases passed)\b/i.test(bodyText)) {
-      return { state: "accepted" };
+      return { state: "accepted", errorOutput: "" };
     }
+
     const failMatch = bodyText.match(
       /\b(wrong answer|compilation error|runtime error|time limit exceeded|memory limit exceeded)\b/i
     );
     if (failMatch) {
-      return { state: "failed", detail: failMatch[1] };
+      // Extract text starting from the verdict keyword (contains compiler errors / test diff)
+      const idx = bodyText.search(
+        /\b(wrong answer|compilation error|runtime error|time limit exceeded|memory limit exceeded)\b/i
+      );
+      const errorOutput = idx >= 0 ? bodyText.slice(idx, idx + 1500).trim() : failMatch[1];
+      return { state: "failed", detail: failMatch[1], errorOutput };
     }
+
     if (/\b(submitting|judging|running)\b/i.test(bodyText)) {
-      return { state: "pending" };
+      return { state: "pending", errorOutput: "" };
     }
-    return { state: "idle" };
+    return { state: "idle", errorOutput: "" };
   } catch {
-    return { state: "idle" };
+    return { state: "idle", errorOutput: "" };
   }
 }
 

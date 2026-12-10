@@ -110,6 +110,8 @@ export async function solveWithLLM({
   language,
   starterCode,
   problemText,
+  previousCode,
+  judgeError,
 }) {
   const cfg = PROVIDERS[provider] || PROVIDERS.cerebras;
   const trimmedKey = (apiKey || "").replace(/^Bearer\s+/i, "").trim();
@@ -132,10 +134,15 @@ export async function solveWithLLM({
   if (title) userParts.push(`Problem Title: ${title}`);
   userParts.push(`Target Language: ${lang}`);
   if (starterCode) {
-    userParts.push(`Starter Code (preserve exact signature):\n${starterCode}`);
+    userParts.push(`Original Editor Boilerplate (preserve exact class/method signature):\n${starterCode}`);
   }
   if (problemText) {
     userParts.push(`Problem Statement:\n${problemText}`);
+  }
+  if (previousCode && judgeError) {
+    userParts.push(
+      `Previous Attempt (FAILED):\n${previousCode}\n\nJudge Feedback / Error:\n${judgeError}\n\nFix the code so it compiles and passes all test cases (check integer overflow / long long, edge cases like 0/1/empty, and exact signature from Original Editor Boilerplate).`
+    );
   }
 
   // Automatically fetch live available models for the provider (with fallback)
