@@ -206,13 +206,13 @@ export function checkSubmissionState() {
       return { state: "accepted", errorOutput: "" };
     }
 
-    // Match "Passed N/N" or standalone "N/N" (e.g. "386/386") where N > 0
-    const passedMatch = bodyText.match(/\b(?:passed\s+)?(\d+)\s*\/\s*(\d+)\b/i);
+    // Require "passed" prefix so page counters (e.g. "1/10 problems") don't trigger false failures
+    const passedMatch = bodyText.match(/\bpassed\s+(\d+)\s*\/\s*(\d+)\b/i);
     if (passedMatch && Number(passedMatch[2]) > 0) {
       if (passedMatch[1] === passedMatch[2]) {
         return { state: "accepted", errorOutput: "" };
       }
-      const idx = bodyText.search(/\bpassed\b/i);
+      const idx = bodyText.search(/\bpassed\s+\d+\s*\/\s*\d+/i);
       const errorOutput = idx >= 0 ? bodyText.slice(idx, idx + 1500).trim() : passedMatch[0];
       return { state: "failed", detail: `Passed ${passedMatch[1]}/${passedMatch[2]}`, errorOutput };
     }
