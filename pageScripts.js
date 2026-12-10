@@ -198,7 +198,13 @@ export function checkSubmissionState() {
     clone?.querySelectorAll(".monaco-editor, script, style").forEach((n) => n.remove());
     const bodyText = (clone?.innerText || document.body?.innerText || "").trim();
 
-    if (/\b(accepted|all test cases passed)\b/i.test(bodyText)) {
+    if (/\b(accepted|all test cases passed|correct answer|submitted successfully|congratulations)\b/i.test(bodyText)) {
+      return { state: "accepted", errorOutput: "" };
+    }
+
+    // Match TUF+ "Passed N/N" (e.g. "Passed 386/386") where N > 0
+    const passedMatch = bodyText.match(/\bpassed\s+(\d+)\s*\/\s*(\d+)\b/i);
+    if (passedMatch && Number(passedMatch[2]) > 0 && passedMatch[1] === passedMatch[2]) {
       return { state: "accepted", errorOutput: "" };
     }
 
