@@ -1,0 +1,55 @@
+name: Release Firefox Extension
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build & Publish to Firefox
+    runs-on: ubuntu-latest
+    if: ${{ secrets.AMO_API_KEY != '' && secrets.AMO_API_SECRET != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Build extensions
+        run: ./build.sh
+
+      - name: Extract version
+        id: version
+        run: |
+          VERSION=$(grep '"version"' manifest.json | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Package Firefox
+        run: |
+          cd dist/firefox
+          zip -r ../../pasteUforward-firefox-${{ steps.version.outputs.version }}.zip .
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.version }}
+          name: pasteUforward v${{ steps.version.outputs.version }}
+          draft: false
+          prerelease: false
+          files: pasteUforward-firefox-${{ steps.version.outputs.version }}.zip
+          generate_release_notes: true
+
+      - name: Publish to Firefox Add-ons (AMO)
+        uses: fregante/amo-upload@v1
+        with:
+          apiKey: ${{ secrets.AMO_API_KEY }}
+          apiSecret: ${{ secrets.AMO_API_SECRET }}
+          file: pasteUforward-firefox-${{ steps.version.outputs.version }}.zip
+          channel: listed
+          version: ${{ steps.version.outputs.version }}
