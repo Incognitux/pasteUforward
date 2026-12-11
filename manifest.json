@@ -39,6 +39,7 @@
       "id": "pasteuforward@local.dev",
       "strict_min_version": "128.0",
       "data_collection_permissions": {
+        "required": false,
         "non_personal": false,
         "personal": false,
         "precise_location": false,
