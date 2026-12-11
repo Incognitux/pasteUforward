@@ -15,7 +15,7 @@ export const PROVIDERS = {
     label: "Google Gemini",
     endpoint: "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     modelsEndpoint: "https://generativelanguage.googleapis.com/v1beta/openai/models",
-    defaultModel: "gemini-2.5-flash",
+    defaultModel: "gemini-1.5-flash",
   },
   nvidia: {
     label: "NVIDIA NIM",
@@ -178,22 +178,30 @@ export async function solveWithLLM({
         headers["X-Title"] = "pasteUforward";
       }
 
+      // Gemini-specific request adjustments
+      const body: Record<string, unknown> = {
+        model: candidate,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userParts.join("\n\n") },
+        ],
+      };
+      // Gemini OpenAI-compatible endpoint doesn't always support temperature
+      if (provider !== "gemini") {
+        body.temperature = 0.1;
+      }
+
       const res = await fetch(cfg.endpoint, {
         method: "POST",
         headers,
-        body: JSON.stringify({
-          model: candidate,
-          temperature: 0.1,
-          messages: [
-            { role: "system", content: systemPrompt },
-            { role: "user", content: userParts.join("\n\n") },
-          ],
-        }),
+        body: JSON.stringify(body),
       });
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         lastError = data?.error?.message || data?.message || `HTTP ${res.status}`;
+        // Log full error for debugging
+        console.error(`${cfg.label} API error (${res.status}):`, JSON.stringify(data));
         if (res.status === 401 || res.status === 403) {
           return { ok: false, error: `${cfg.label} API error: ${lastError}` };
         }
