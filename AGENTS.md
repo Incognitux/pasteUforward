@@ -20,7 +20,7 @@ Instructions and architecture notes for agents working on **pasteUforward**.
   - `clickSubmitButton()` — Finds and clicks the visible, enabled Submit button.
   - `checkSubmissionState()` — Detects `accepted` (including `Passed N/N` where `N > 0`), `failed` (plus up to 1,500 chars of `errorOutput`), or `pending`.
   - `clickNextButton()` — Finds and clicks the visible, enabled Next problem button/link.
-- `solver.js` — OpenAI-compatible LLM client (`solveWithLLM`) and live model auto-fetcher (`fetchAvailableModels`).
+- `solver.js` — OpenAI-compatible LLM client (`solveWithLLM`) and live model auto-fetcher (`fetchAvailableModels`). In **Auto** mode it ranks likely free-tier models first, retries the next candidate when a model is paid-only/out of quota, and caches the working model per provider in `puf_auto_model_cache` for 6 hours.
 - `icons/` — 16x16, 48x48, 128x128 PNG icons.
 
 ## Rules & Conventions

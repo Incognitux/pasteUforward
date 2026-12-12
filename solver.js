@@ -37,6 +37,101 @@ export const PROVIDERS = {
   },
 };
 
+// Gemini's OpenAI-compatible endpoint can wrap errors in an array:
+// `[{"error":{"code":400,"message":"...","status":"..."}}]`.
+function extractError(data) {
+  const payload = Array.isArray(data) ? data[0] : data;
+  const err = payload?.error || payload;
+  return {
+    message: typeof err?.message === "string" ? err.message : "",
+    status: typeof err?.status === "string" ? err.status : "",
+    code: err?.code,
+  };
+}
+
+// Gemini's model list returns IDs like "models/gemini-2.5-flash", but the
+// OpenAI-compatible chat endpoint expects the bare ID ("gemini-2.5-flash").
+export function normalizeModelId(provider, id) {
+  let model = (id || "").trim();
+  if (provider === "gemini") {
+    model = model.replace(/^models\//i, "");
+  }
+  return model;
+}
+
+// The Gemini model catalog contains paid-only models, and the API does not say
+// which ones a given key can use. We rank likely free-tier models first
+// (Flash family, newest generation, stable over preview) and fall back to the
+// next candidate when one is rejected or out of quota.
+function geminiModelScore(id) {
+  const s = (id || "").toLowerCase();
+  let score = 50;
+  if (/flash/.test(s)) score = 100;
+  else if (/pro/.test(s)) score = 80;
+  else if (/gemma/.test(s)) score = 40;
+
+  const version = s.match(/gemini-(\d+(?:\.\d+)?)/);
+  if (version) score += parseFloat(version[1]) * 5;
+
+  if (/flash-lite/.test(s)) score -= 10;
+  if (/preview|experimental/.test(s)) score -= 6;
+  if (/thinking/.test(s)) score -= 4;
+  if (/-\d{2}-\d{2}$/.test(s)) score -= 3;
+  return score;
+}
+
+const AUTO_MODEL_CACHE_KEY = "puf_auto_model_cache";
+const AUTO_MODEL_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+function storageLocal() {
+  const ext = globalThis.browser ?? globalThis.chrome;
+  return ext?.storage?.local ?? null;
+}
+
+async function readAutoModelCache() {
+  const area = storageLocal();
+  if (!area) return {};
+  try {
+    const data = await area.get(AUTO_MODEL_CACHE_KEY);
+    return data?.[AUTO_MODEL_CACHE_KEY] || {};
+  } catch {
+    return {};
+  }
+}
+
+async function getCachedAutoModel(provider) {
+  const entry = (await readAutoModelCache())[provider];
+  if (!entry?.model) return "";
+  if (Date.now() - Number(entry.ts || 0) > AUTO_MODEL_CACHE_TTL_MS) return "";
+  return entry.model;
+}
+
+async function setCachedAutoModel(provider, model) {
+  const area = storageLocal();
+  if (!area) return;
+  try {
+    const cache = await readAutoModelCache();
+    cache[provider] = { model, ts: Date.now() };
+    await area.set({ [AUTO_MODEL_CACHE_KEY]: cache });
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+async function clearCachedAutoModel(provider) {
+  const area = storageLocal();
+  if (!area) return;
+  try {
+    const cache = await readAutoModelCache();
+    if (cache[provider]) {
+      delete cache[provider];
+      await area.set({ [AUTO_MODEL_CACHE_KEY]: cache });
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export async function fetchAvailableModels(provider, apiKey) {
   const cfg = PROVIDERS[provider] || PROVIDERS.cerebras;
   const trimmedKey = (apiKey || "").trim();
@@ -50,16 +145,26 @@ export async function fetchAvailableModels(provider, apiKey) {
     const headers = {};
     if (trimmedKey) {
       headers.Authorization = `Bearer ${trimmedKey}`;
+      if (provider === "gemini") {
+        headers["x-goog-api-key"] = trimmedKey;
+      }
     }
 
     const res = await fetch(cfg.modelsEndpoint, { headers });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const msg = data?.error?.message || `HTTP ${res.status}`;
-      return { ok: false, models: [], error: msg };
+      const err = extractError(data);
+      return { ok: false, models: [], error: err.message || `HTTP ${res.status}` };
     }
 
-    let items = Array.isArray(data?.data) ? data.data : [];
+    const rawItems = Array.isArray(data?.data)
+      ? data.data
+      : Array.isArray(data)
+        ? data
+        : [];
+    let items = rawItems
+      .map((m) => (typeof m === "string" ? { id: m } : m))
+      .filter(Boolean);
 
     if (provider === "openrouter") {
       items = items.filter((m) => {
@@ -71,16 +176,22 @@ export async function fetchAvailableModels(provider, apiKey) {
     } else {
       items = items.filter((m) => {
         const id = (m?.id || "").toLowerCase();
-        return !/(whisper|tts|embedding|moderation|guard|dall-e|imagen|audio)/.test(id);
+        const nonChat =
+          /(whisper|tts|embedding|moderation|guard|dall-e|imagen|audio|veo|image)/;
+        // Gemini's catalog also includes models the chat endpoint rejects with 400.
+        return !nonChat.test(id);
       });
     }
 
     const ids = items
-      .map((m) => m.id)
+      .map((m) => normalizeModelId(provider, m.id))
       .filter(Boolean)
       .sort((a, b) => {
+        if (provider === "gemini") {
+          return geminiModelScore(b) - geminiModelScore(a) || a.localeCompare(b);
+        }
         const score = (s) =>
-          /coder|qwen|deepseek|nemotron|llama-3\.3|gemini-2\.5-flash|openrouter\/free/i.test(s)
+          /coder|qwen|deepseek|nemotron|llama-3\.3|openrouter\/free/i.test(s)
             ? 0
             : 1;
         return score(a) - score(b) || a.localeCompare(b);
@@ -90,7 +201,7 @@ export async function fetchAvailableModels(provider, apiKey) {
       ids.unshift("openrouter/free");
     }
 
-    return { ok: true, models: ids };
+    return { ok: true, models: Array.from(new Set(ids)) };
   } catch (err) {
     return { ok: false, models: [], error: err?.message || "Failed to fetch models." };
   }
@@ -125,7 +236,7 @@ export async function solveWithLLM({
     return { ok: false, error: "Enter your API key in Settings first." };
   }
 
-  const chosenModel = (model || "").trim() || cfg.defaultModel;
+  const chosenModel = normalizeModelId(provider, model) || cfg.defaultModel;
   const lang = (language || "cpp").trim();
 
   const systemPrompt = [
@@ -155,14 +266,36 @@ export async function solveWithLLM({
     );
   }
 
-  // Automatically fetch live available models for the provider (with fallback)
-  let candidateModels = [chosenModel];
-  if (!model) {
+  // Auto mode: remember the last model that actually worked for this key, then
+  // walk the ranked list until one is accepted. Explicitly selected models are
+  // used as-is.
+  const autoSelect = !model;
+  let candidateModels;
+  let cachedModel = "";
+
+  if (!autoSelect) {
+    candidateModels = [chosenModel];
+  } else {
+    cachedModel = normalizeModelId(provider, await getCachedAutoModel(provider));
+    candidateModels = [];
+    const push = (value) => {
+      const id = normalizeModelId(provider, value);
+      if (id && !candidateModels.includes(id)) candidateModels.push(id);
+    };
+
+    if (cachedModel) push(cachedModel);
+
     const live = await fetchAvailableModels(provider, trimmedKey);
-    if (live.ok && live.models.length > 0) {
-      candidateModels = live.models.slice(0, 4);
-    } else if (provider === "openrouter") {
-      candidateModels = ["openrouter/free"];
+    if (live.ok) {
+      for (const m of live.models) push(m);
+    }
+    if (provider === "openrouter") push("openrouter/free");
+
+    // Cap how many models we try so a bad key cannot stall the loop.
+    const maxTries = provider === "gemini" ? 8 : 5;
+    candidateModels = candidateModels.slice(0, maxTries);
+    if (!candidateModels.includes(cfg.defaultModel)) {
+      candidateModels.push(cfg.defaultModel);
     }
   }
 
@@ -173,20 +306,22 @@ export async function solveWithLLM({
         "Content-Type": "application/json",
         Authorization: `Bearer ${trimmedKey}`,
       };
+      if (provider === "gemini") {
+        headers["x-goog-api-key"] = trimmedKey;
+      }
       if (provider === "openrouter") {
         headers["HTTP-Referer"] = "https://github.com/Incognitux/pasteUforward";
         headers["X-Title"] = "pasteUforward";
       }
 
-      // Gemini-specific request adjustments
-      const body: Record<string, unknown> = {
+      // Gemini's OpenAI-compatible endpoint can reject an explicit temperature.
+      const body = {
         model: candidate,
         messages: [
           { role: "system", content: systemPrompt },
           { role: "user", content: userParts.join("\n\n") },
         ],
       };
-      // Gemini OpenAI-compatible endpoint doesn't always support temperature
       if (provider !== "gemini") {
         body.temperature = 0.1;
       }
@@ -199,22 +334,39 @@ export async function solveWithLLM({
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        lastError = data?.error?.message || data?.message || `HTTP ${res.status}`;
-        // Log full error for debugging
+        const errInfo = extractError(data);
+        lastError = errInfo.message
+          ? `HTTP ${res.status}: ${errInfo.message}`
+          : `HTTP ${res.status}`;
         console.error(`${cfg.label} API error (${res.status}):`, JSON.stringify(data));
-        if (res.status === 401 || res.status === 403) {
+        const authFailure =
+          res.status === 401 ||
+          errInfo.status === "UNAUTHENTICATED" ||
+          /(invalid|expired|not valid) api[\s_-]?key|please pass a valid api[\s_-]?key|unauthenticated/i.test(
+            errInfo.message
+          );
+        if (authFailure) {
           return { ok: false, error: `${cfg.label} API error: ${lastError}` };
+        }
+        // The cached model stopped working (quota, removed, paid-only, ...).
+        if (autoSelect && cachedModel && candidate === cachedModel) {
+          await clearCachedAutoModel(provider);
+          cachedModel = "";
         }
         continue;
       }
 
-      const content = data?.choices?.[0]?.message?.content;
+      const payload = Array.isArray(data) ? data[0] : data;
+      const content = payload?.choices?.[0]?.message?.content;
       const code = stripCodeFences(content);
       if (!code) {
         lastError = `${cfg.label} returned an empty response.`;
         continue;
       }
 
+      if (autoSelect) {
+        await setCachedAutoModel(provider, candidate);
+      }
       return { ok: true, code, model: candidate, provider: cfg.label };
     } catch (err) {
       lastError = err?.message || "Network error calling LLM API.";

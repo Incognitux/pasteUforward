@@ -88,7 +88,7 @@ async function fetchAndPopulateModels() {
 
     availableModels = result.ok ? result.models : [];
 
-    modelSelect.innerHTML = '<option value="">Auto (try best available)</option>';
+    modelSelect.innerHTML = '<option value="">Auto (best accessible model)</option>';
     if (availableModels.length > 0) {
       for (const model of availableModels) {
         const opt = document.createElement("option");
@@ -105,7 +105,7 @@ async function fetchAndPopulateModels() {
     }
   } catch (err) {
     if (modelFetchController.signal.aborted) return;
-    modelSelect.innerHTML = '<option value="">Auto (try best available)</option>';
+    modelSelect.innerHTML = '<option value="">Auto (best accessible model)</option>';
     const opt = document.createElement("option");
     opt.value = "";
     opt.textContent = "Failed to load models";
