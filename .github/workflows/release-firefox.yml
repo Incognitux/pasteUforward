@@ -12,7 +12,7 @@ jobs:
   build-and-publish:
     name: Build & Publish to Firefox
     runs-on: ubuntu-latest
-    if: ${{ secrets.AMO_API_KEY != '' && secrets.AMO_API_SECRET != '' }}
+    if: secrets.AMO_API_KEY != '' && secrets.AMO_API_SECRET != ''
     steps:
       - uses: actions/checkout@v4
 
