@@ -12,7 +12,9 @@ jobs:
   build-and-publish:
     name: Build & Publish to Firefox
     runs-on: ubuntu-latest
-    if: ${{ secrets.AMO_API_KEY != '' && secrets.AMO_API_SECRET != '' }}
+    env:
+      AMO_API_KEY: ${{ secrets.AMO_API_KEY }}
+      AMO_API_SECRET: ${{ secrets.AMO_API_SECRET }}
     steps:
       - uses: actions/checkout@v4
 
@@ -46,6 +48,7 @@ jobs:
           generate_release_notes: true
 
       - name: Publish to Firefox Add-ons (AMO)
+        if: ${{ env.AMO_API_KEY != '' && env.AMO_API_SECRET != '' }}
         uses: fregante/amo-upload@v1
         with:
           apiKey: ${{ secrets.AMO_API_KEY }}
