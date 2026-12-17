@@ -13,12 +13,15 @@ A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that 
 
 ## Installation
 
+[![Firefox: Get the Addon](https://blog.mozilla.org/addons/files/2015/11/get-the-addon.png)](https://addons.mozilla.org/en-CA/firefox/addon/pasteuforward/)
+
 ### Chrome / Chromium / Brave / Edge
 
 1. Open `chrome://extensions`
 2. Enable **Developer mode** (top right)
 3. Click **Load unpacked** and select `dist/chrome` (or the repo root folder)
 
+## Development Installation
 ### Firefox (128+)
 
 1. Open `about:debugging#/runtime/this-firefox`
