@@ -9,7 +9,7 @@ A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that 
 - **Provider Presets:** Built-in support for **Cerebras**, **Groq**, **Google Gemini**, **OpenRouter**, and **OpenAI** (stored locally via `storage.local`).
 - **Manual Paste & Inject:** Paste code (`Ctrl+V`) and inject with **Replace all** or **At cursor** (`Ctrl+Enter` / `Cmd+Enter`).
 - Preserves Monaco undo history (`pushUndoStop`).
-- Works on both **Chrome** and **Firefox 128+**.
+- Works on both **Chrome** and **Firefox 142+**.
 
 ## Installation
 
@@ -22,7 +22,7 @@ A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that 
 3. Click **Load unpacked** and select `dist/chrome` (or the repo root folder)
 
 ## Development Installation
-### Firefox (128+)
+### Firefox (142+)
 
 1. Open `about:debugging#/runtime/this-firefox`
 2. Click **Load Temporary Add-on...**
@@ -39,3 +39,19 @@ A lightweight Manifest V3 browser extension for **Chrome** and **Firefox** that 
 ### Manual Paste
 1. Paste your code (`Ctrl+V`) into the text box.
 2. Choose **Replace all** or **At cursor**, and click **Inject** (or press `Ctrl+Enter`).
+
+## Disclaimer
+
+This project is **not affiliated with, endorsed by, or sponsored by takeUforward** (or Striver). The name is used only to describe compatibility.
+
+**Intended use.** pasteUforward is a personal learning and productivity aid. Automating a website may violate its terms of service, so review the platform's terms and use it at your own discretion.
+
+**Third-party services.** Your API key is stored locally in your browser (`storage.local`) and sent only to the provider you select. API usage and any associated costs are yours.
+
+**No warranty.** Provided "as is", without warranty of any kind. LLM-generated solutions may be incorrect, insecure, or inefficient. The authors accept no liability for any damages arising from use.
+
+## License
+
+Licensed under the **GNU General Public License v3.0**. See [LICENSE](LICENSE) for the full text.
+
+Copyright (C) 2026 Incognitux.
