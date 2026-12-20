@@ -52,4 +52,24 @@ with open(firefox_path, "w", encoding="utf-8") as f:
     f.write("\n")
 PY
 
-echo "Built dist/chrome and dist/firefox"
+VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$ROOT_DIR/manifest.json")"
+
+# Package each target into its own zip at the repo root.
+python3 - "$DIST_DIR" "$ROOT_DIR" "$VERSION" <<'PY'
+import os, sys, zipfile
+
+dist_dir, root_dir, version = sys.argv[1:4]
+for target in ("chrome", "firefox"):
+    src = os.path.join(dist_dir, target)
+    out = os.path.join(root_dir, f"pasteUforward-{target}-v{version}.zip")
+    if os.path.exists(out):
+        os.remove(out)
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for dirpath, _, filenames in os.walk(src):
+            for name in sorted(filenames):
+                full = os.path.join(dirpath, name)
+                z.write(full, os.path.relpath(full, src))
+    print(f"packaged {os.path.basename(out)}")
+PY
+
+echo "Built and packaged dist/chrome and dist/firefox"

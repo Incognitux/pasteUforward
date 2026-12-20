@@ -34,8 +34,8 @@ jobs:
 
       - name: Package Firefox
         run: |
-          cd dist/firefox
-          zip -r ../../pasteUforward-firefox-${{ steps.version.outputs.version }}.zip .
+          test -f "pasteUforward-firefox-v${{ steps.version.outputs.version }}.zip" \
+            || { echo "build.sh did not produce the Firefox zip"; exit 1; }
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -44,7 +44,7 @@ jobs:
           name: pasteUforward v${{ steps.version.outputs.version }}
           draft: false
           prerelease: false
-          files: pasteUforward-firefox-${{ steps.version.outputs.version }}.zip
+          files: pasteUforward-firefox-v${{ steps.version.outputs.version }}.zip
           generate_release_notes: true
 
       - name: Publish to Firefox Add-ons (AMO)
@@ -53,6 +53,6 @@ jobs:
         with:
           apiKey: ${{ secrets.AMO_API_KEY }}
           apiSecret: ${{ secrets.AMO_API_SECRET }}
-          file: pasteUforward-firefox-${{ steps.version.outputs.version }}.zip
+          file: pasteUforward-firefox-v${{ steps.version.outputs.version }}.zip
           channel: listed
           version: ${{ steps.version.outputs.version }}
